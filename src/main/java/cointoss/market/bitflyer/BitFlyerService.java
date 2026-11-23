@@ -9,14 +9,10 @@
  */
 package cointoss.market.bitflyer;
 
-import static kiss.I.*;
-import static viewtify.ui.UIWeb.Operation.*;
-
 import java.math.RoundingMode;
 import java.net.URI;
 import java.net.http.HttpRequest;
 import java.net.http.HttpRequest.BodyPublishers;
-import java.net.http.HttpRequest.Builder;
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
@@ -55,7 +51,6 @@ import hypatia.Num;
 import kiss.I;
 import kiss.JSON;
 import kiss.Signal;
-import viewtify.Viewtify;
 
 /**
  * Since the order API and the real-time execution API are completely separate systems, execution
@@ -596,49 +591,6 @@ public class BitFlyerService extends MarketService {
         private static String id;
 
         private static String accountId;
-
-        // Use your browser to log in and obtain a session ID.
-        static {
-            if (account.loginId.isPresent() && account.loginPassword.isPresent()) {
-                Viewtify.browser(browser -> {
-                    browser.load("https://lightning.bitflyer.com")
-                            .$(input("#LoginId", account.loginId.exact()))
-                            .$(input("#Password", account.loginPassword.exact()))
-                            .$(click("#login_btn"))
-                            .$(awaitContentLoading())
-                            .$(detour("https://lightning.bitflyer.com/Home/TwoFactorAuth", w -> {
-                                return browser.click("form > label")
-                                        .$(inputByHuman("#ConfirmationCode", translate("Enter the two-step verification code provided by Bitflyer.")))
-                                        .$(click("form > button"))
-                                        .$(awaitContentLoading());
-                            }))
-                            .to(() -> {
-                                browser.cookie(sessionKey).to(c -> id = c.getValue());
-                                browser.attribute("body", "data-account").to(c -> accountId = c);
-                                browser.dispose();
-                                browser.stage().get().close();
-
-                                maintain();
-                            });
-                });
-            }
-        }
-
-        /**
-         * Use the API periodically to maintain the session ID.
-         */
-        private static void maintain() {
-            I.schedule(15, 15, TimeUnit.MINUTES, true).to(() -> {
-                Builder builder = HttpRequest.newBuilder(URI.create("https://lightning.bitflyer.com/api/trade/getMyBoardOrders"))
-                        .header("Content-Type", "application/json")
-                        .header("Cookie", sessionKey + "=" + Session.id)
-                        .header("X-Requested-With", "XMLHttpRequest")
-                        .POST(BodyPublishers
-                                .ofString("{\"product_code\":\"FX_BTC_JPY\",\"account_id\":\"" + Session.accountId + "\",\"lang\":\"ja\"}"));
-
-                Network.rest(builder, LIMIT, 1).to(I.NoOP);
-            });
-        }
     }
 
     /**
