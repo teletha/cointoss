@@ -9,6 +9,8 @@
  */
 package cointoss;
 
+import bee.task.FindMain;
+
 public class Project extends bee.api.Project {
 
     {
@@ -52,5 +54,9 @@ public class Project extends bee.api.Project {
 
         // require("org.nd4j", "nd4j-native-platform");
         // require("org.deeplearning4j", "rl4j-core");
+
+        config(FindMain.class, conf -> {
+            conf.main = "trademate.TradeMate";
+        });
     }
 }
